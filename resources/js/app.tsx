@@ -1,29 +1,69 @@
+// resources/js/app.tsx
 import '../css/app.css';
 
-import { createInertiaApp } from '@inertiajs/react';
-import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { createRoot } from 'react-dom/client';
-import { route as routeFn } from 'ziggy-js';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { initializeTheme } from './hooks/use-appearance';
 
-declare global {
-    const route: typeof routeFn;
+import { ReactNode } from 'react';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Create from './pages/posts/Create';
+import Edit from './pages/posts/Edit';
+import Index from './pages/posts/Index';
+
+// import Login from '@/pages/Login';
+// import Register from '@/pages/Register';
+// import PostCreate from '@/pages/posts/Create';
+// import PostEdit from '@/pages/posts/Edit';
+// import PostIndex from '@/pages/posts/Index';
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+    const { user, loading } = useAuth();
+    if (loading) return <div>Loading...</div>;
+    return user ? children : <Navigate to="/login" />;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+function App() {
+    return (
+        <BrowserRouter>
+            <AuthProvider>
+                <Routes>
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route
+                        path="/posts"
+                        element={
+                            <ProtectedRoute>
+                                <Index />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/posts/create"
+                        element={
+                            <ProtectedRoute>
+                                <Create />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/posts/:id/edit"
+                        element={
+                            <ProtectedRoute>
+                                <Edit />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route path="/" element={<Navigate to="/posts" />} />
+                </Routes>
+            </AuthProvider>
+        </BrowserRouter>
+    );
+}
 
-createInertiaApp({
-    title: (title) => `${title} - ${appName}`,
-    resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
-    setup({ el, App, props }) {
-        const root = createRoot(el);
+const root = createRoot(document.getElementById('app')!);
+root.render(<App />);
 
-        root.render(<App {...props} />);
-    },
-    progress: {
-        color: '#4B5563',
-    },
-});
-
-// This will set light / dark mode on load...
 initializeTheme();
